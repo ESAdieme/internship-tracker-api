@@ -1,5 +1,4 @@
-from docutils.nodes import status
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from . import models, schemas
 from .database import engine, sessionLocal
@@ -26,3 +25,38 @@ def create_application(application: schemas.ApplicationStart, db: Session = Depe
     db.commit()
     db.refresh(db_application) # Refreshes so object has new database id
     return db_application
+
+@app.get("/applications", response_model=list[schemas.ApplicationSend])
+def get_applications(db: Session = Depends(get_db)):
+
+    return db.query(models.Application).all()
+
+@app.get("/applications/{application_id}", response_model=schemas.ApplicationSend)
+def get_application_id(application_id: int, db: Session = Depends(get_db)):
+
+    db_application = db.query(models.Application).filter(models.Application.id == application_id).first()
+    if not db_application:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Application not found")
+    return db_application
+
+@app.patch("/applications/{application_id}", response_model=schemas.ApplicationSend)
+def patch_application_id(application_id: int, application: schemas.ApplicationUpdate, db: Session = Depends(get_db)):
+
+    db_application = db.query(models.Application).filter(models.Application.id == application_id).first()
+    if not db_application:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Application not found")
+    update_application = application.model_dump(exclude_unset=True)
+    for key, value in update_application.items():
+        setattr(db_application, key, value)
+    db.commit()
+    db.refresh(db_application)
+    return db_application
+
+@app.delete("/applications/{application_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_application_id(application_id: int, db: Session = Depends(get_db)):
+
+    db_application = db.query(models.Application).filter(models.Application.id == application_id).first()
+    if not db_application:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Application not found")
+    db.delete(db_application)
+    db.commit()
