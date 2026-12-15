@@ -1,4 +1,14 @@
 from pydantic import BaseModel, ConfigDict
+from enum import Enum
+
+class ApplicationStatus(str, Enum):
+    TO_APPLY = "To Apply"
+    APPLIED = "Applied"
+    SCREENING = "Screening"
+    INTERVIEW = "Interview"
+    PROCESSING = "Processing"
+    ACCEPTED = "Accepted"
+    DECLINED = "Declined"
 
 class ApplicationStart(BaseModel):
 
@@ -6,7 +16,7 @@ class ApplicationStart(BaseModel):
     job_name: str
     job_description: str | None = None
     job_requirement: str | None = None
-    stage_tracker: str = "To Apply" # Stages -> To Apply, Applied, Screening, Interview, Processing, Accepted/Declined
+    stage_tracker: ApplicationStatus = ApplicationStatus.TO_APPLY # Stages -> To Apply, Applied, Screening, Interview, Processing, Accepted/Declined
 
 class ApplicationSend(ApplicationStart): # Sends Information back
     id: int
@@ -19,4 +29,4 @@ class ApplicationUpdate(BaseModel):
     job_name: str | None = None
     job_description: str | None = None
     job_requirement: str | None = None
-    stage_tracker: str | None = None
+    stage_tracker: ApplicationStatus | None = None

@@ -27,9 +27,17 @@ def create_application(application: schemas.ApplicationStart, db: Session = Depe
     return db_application
 
 @app.get("/applications", response_model=list[schemas.ApplicationSend])
-def get_applications(db: Session = Depends(get_db)):
+def get_applications(stage_tracker: schemas.ApplicationStatus | None = None, company_name: str | None = None, db: Session = Depends(get_db)):
+    query = db.query(models.Application)
 
-    return db.query(models.Application).all()
+    if stage_tracker:
+        query = query.filter(models.Application.stage_tracker == stage_tracker) # Searches Queries for exact name in the database
+
+    if company_name:
+        query = query.filter(models.Application.company_name.ilike(f'%{company_name}%')) # Searches Queries with Case-insensitive partial text match
+
+    return query.all() #Returns the values found
+
 
 @app.get("/applications/{application_id}", response_model=schemas.ApplicationSend)
 def get_application_id(application_id: int, db: Session = Depends(get_db)):
